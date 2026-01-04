@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Reply Generator</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex justify-center items-center min-h-screen">
+  <div class="bg-white shadow-xl rounded-2xl p-8 w-full max-w-2xl">
+    <h1 class="text-3xl font-semibold text-center mb-6">Email Reply Generator</h1>
+
+    <!-- Email Input -->
+    <label class="block text-gray-700 font-medium mb-2">Original Email Content</label>
+    <textarea id="emailContent"
+      class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+      rows="4"
+      placeholder="Write or paste the email you want to reply to..."></textarea>
+
+    <!-- Tone Selector -->
+    <label class="block text-gray-700 font-medium mt-4 mb-2">Tone (Optional)</label>
+    <select id="tone"
+      class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-400 focus:outline-none">
+      <option value="Formal">Formal</option>
+      <option value="Friendly">Friendly</option>
+      <option value="Professional">Professional</option>
+      <option value="Casual">Casual</option>
+    </select>
+
+    <!-- Generate Button -->
+    <button id="generateBtn"
+      class="bg-blue-600 text-white font-semibold w-full py-3 mt-5 rounded-lg hover:bg-blue-700 transition">
+      GENERATE REPLY
+    </button>
+
+    <!-- Output Section -->
+    <div id="outputSection" class="mt-6 hidden">
+      <h2 class="text-xl font-semibold mb-2">Generated Reply:</h2>
+      <textarea id="generatedEmail"
+        class="w-full border border-gray-300 rounded-lg p-3 bg-gray-50 focus:outline-none"
+        rows="6" readonly></textarea>
+
+      <button id="copyBtn"
+        class="bg-green-600 text-white font-semibold w-full py-3 mt-3 rounded-lg hover:bg-green-700 transition">
+        COPY TO CLIPBOARD
+      </button>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("generateBtn").addEventListener("click", async () => {
+      const emailContent = document.getElementById("emailContent").value.trim();
+      const tone = document.getElementById("tone").value;
+      const outputSection = document.getElementById("outputSection");
+      const generatedEmail = document.getElementById("generatedEmail");
+
+      if (!emailContent) {
+        alert("Please enter some email content first!");
+        return;
+      }
+
+      try {
+        // ✅ FIXED: Correct API endpoint
+        const response = await fetch("http://localhost:8080/api/email/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ emailContent, tone })
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`Server returned ${response.status}: ${errText}`);
+        }
+
+        const data = await response.text(); // assuming backend returns plain text
+        generatedEmail.value = data;
+        outputSection.classList.remove("hidden");
+      } catch (error) {
+        console.error("Error generating email:", error);
+        alert(
+          "⚠️ Failed to connect or received an error.\n\nPossible causes:\n" +
+          "- Spring Boot backend not running\n" +
+          "- Wrong endpoint URL\n" +
+          "- CORS not enabled on backend\n\nSee console for details."
+        );
+      }
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = document.getElementById("generatedEmail").value;
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("✅ Copied to clipboard!");
+      } catch {
+        alert("❌ Failed to copy text. Try manually selecting and copying.");
+      }
+    });
+  </script>
+</body>
+</html>
